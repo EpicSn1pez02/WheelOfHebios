@@ -121,4 +121,4 @@ The prefab ID `21253` is fixed. Don't change it, or wheels already placed in a w
 
 ## Credits
 
-Made by Epic for A Township Tale. Some model pieces, textures and the Hebios design come from the game and belong to its makers, Alta. The MIT license covers this mod's own code only. This is a fan-made mod and isn't affiliated with Alta.
+Made by Epic. Some model pieces, textures and the Hebios design are from A Township Tale and belong to Alta.
