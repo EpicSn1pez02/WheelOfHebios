@@ -1,0 +1,48 @@
+using System.Linq;
+using Alta.Chunks;
+using Alta.Console.Commands;
+using Alta.Networking;
+using HarmonyLib;
+using UnityEngine;
+
+namespace WheelOfHebios
+{
+    /// <summary>
+    /// "spawn &lt;player&gt; 21253" puts things at head height 2 m in front of the player, facing world north.
+    /// For the wheel, drop it onto the ground there and turn its front towards the nearest player instead.
+    /// </summary>
+    [HarmonyPatch(typeof(SpawnCommandModule), nameof(SpawnCommandModule.Spawn),
+        new[] { typeof(NetworkPrefab), typeof(int), typeof(Chunk), typeof(Vector3), typeof(Quaternion), typeof(string[]) })]
+    internal static class SpawnPlacement
+    {
+        private static void Prefix(NetworkPrefab prefab, ref Vector3 position, ref Quaternion rotation)
+        {
+            if (prefab == null || prefab.Hash != Wheel.PrefabHash) return;
+
+            // Face the closest player.
+            Vector3 best = Vector3.zero;
+            float bestDist = float.MaxValue;
+            foreach (var ip in global::Player.AllPlayers)
+            {
+                PlayerController pc = (ip as global::Player)?.PlayerController;
+                if (pc == null || pc.Head == null) continue;
+                float d = (pc.Head.position - position).sqrMagnitude;
+                if (d < bestDist) { bestDist = d; best = pc.Head.position; }
+            }
+            Vector3 toPlayer = best - position;
+            toPlayer.y = 0f;
+            if (bestDist < float.MaxValue && toPlayer.sqrMagnitude > 0.01f)
+            {
+                rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
+                position -= toPlayer.normalized * 2.2f;   // the lecterns stand 2.5 m in front of the wheel: keep them off the player
+            }
+
+            // Onto the ground (or whatever is below: a floor, a table).
+            RaycastHit[] hits = Physics.RaycastAll(position + Vector3.up * 1.5f, Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit ground = hits.Where(h => h.collider.attachedRigidbody == null || h.collider.attachedRigidbody.isKinematic)
+                                    .OrderBy(h => h.distance).FirstOrDefault();
+            if (ground.collider != null) position = ground.point;
+            MelonLoader.MelonLogger.Msg($"Placing a Wheel of Hebios at {position} ({(ground.collider != null ? "on " + ground.collider.name : "no ground found")}), front facing {rotation * Vector3.forward}.");
+        }
+    }
+}
