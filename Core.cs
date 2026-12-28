@@ -21,7 +21,7 @@ namespace WheelOfHebios
     /// </summary>
     public sealed class Core : MelonMod
     {
-        public const string Version = "0.1.10";
+        public const string Version = "0.1.11";
 
         private MelonPreferences_Entry<int> redBlackPays, greenPays, maxBet;
         private MelonPreferences_Entry<float> roundSeconds;
