@@ -6,6 +6,18 @@ A betting wheel for up to four stations at once in **A Township Tale**, by **Epi
 
 Everyone puts their coins in, the countdown runs, the wheel spins once for everybody, and each winner gets paid at their own stand.
 
+## In game
+
+![The wheel and its four stands in town](images/in-game-front.jpg)
+
+![The wheel from the side](images/in-game-side.jpg)
+
+## Up close
+
+| The betting slots | The winnings mouth | The golden face |
+|---|---|---|
+| ![Black, green and red coin slots](images/slots.jpg) | ![The Hebios mouth the winnings come out of](images/winnings.jpg) | ![The golden Hebios face in the middle of the wheel](images/face.jpg) |
+
 ## Getting one
 
 The wheel is a fixed structure. An admin spawns it using:
