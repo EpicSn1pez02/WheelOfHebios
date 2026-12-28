@@ -46,7 +46,7 @@ namespace WheelOfHebios
         private readonly Dictionary<string, MachineTotals> machines = new Dictionary<string, MachineTotals>(StringComparer.OrdinalIgnoreCase);
         private readonly long[] landed = new long[WheelGame.Colours], colourBet = new long[WheelGame.Colours], colourPaid = new long[WheelGame.Colours];
         private static readonly int[] Order = { WheelGame.Red, WheelGame.Black, WheelGame.Green };
-        private int redBlack = 2, green = 25;
+        private int redBlack = 2, green = 24;
         private const string ColoursHeader = "Colour,TimesLanded,CoinsBet,CoinsPaidOut,HouseProfit,ActualReturnPercent,ExpectedReturnPercent";
         private const string MachinesHeader = "Machine,FirstSpin,LastSpin,Spins,PayingSpins,GreenSpins,CoinsBet,CoinsPaidOut,HouseProfit,ActualReturnPercent,ExpectedReturnPercent,Verdict,ExpectedPaid,Variance";
 

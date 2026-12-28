@@ -125,6 +125,7 @@ namespace WheelOfHebios
         private readonly float[,] lowerSince = new float[Stations, Colours];
         private int[,] spinBets = new int[Stations, Colours];
         private string idShown;
+        private bool mismatch;   // the server runs another protocol: don't act on codes this game may misread
 
         private void Update()
         {
@@ -146,7 +147,8 @@ namespace WheelOfHebios
             if (!fitted && now - awakeAt > 1f) FitText();   // text has no size until the game has drawn it once
             if (!fitted) return;
             ShowBets();
-            ShowClock();
+            ShowRates();
+            if (!mismatch) ShowClock();
             string id = Id;
             if (id != idShown) { idShown = id; Show(idText, id); }
         }
@@ -156,6 +158,7 @@ namespace WheelOfHebios
             int code = Count(Signal);
             if (code == lastSignal) return;
             lastSignal = code;
+            if (mismatch) return;
             int kind = code % 100;
             if (now - awakeAt < 4f)
             {
@@ -242,13 +245,39 @@ namespace WheelOfHebios
                 Show(clockText, seconds >= 0 ? seconds.ToString() : "");
                 if (seconds >= 1 && seconds <= 5) Sounds.Tick(gameObject, transform.TransformPoint(Model.At("clock").At));
             }
-            code = Count(Rates);
+        }
+
+        private void ShowRates()
+        {
+            int code = Count(Rates);
             if (code < 10000 || code == ratesShown) return;
             ratesShown = code;
+            if (code / 10000 != WheelGame.Protocol) { ShowMismatch(serverOlder: code / 10000 < WheelGame.Protocol); return; }
             int green = code / 100 % 100, redBlack = code % 100;
             MelonLogger.Msg($"Wheel of Hebios {Id}: the server pays {redBlack}x on red or black and {green}x on green.");
             for (int s = 0; s < Stations; s++)
                 for (int c = 0; c < Colours; c++) Show(payText[s, c], (c == WheelGame.Green ? green : redBlack) + "X");
+        }
+
+        /// <summary>The plates of every stand say who has to update, in place of the payouts. The bet counts stay, and the wheel stands still.</summary>
+        private void ShowMismatch(bool serverOlder)
+        {
+            if (mismatch) return;
+            mismatch = true;
+            spinning = settling = false;
+            Show(clockText, "");
+            // By colour: red, green, black. The player sees them the other way round.
+            string[] words = serverOlder ? new[] { "UPDATE", "NEEDS", "SERVER" } : new[] { "MOD", "YOUR", "UPDATE" };
+            float fit = Size(payText[0, 0], "UPDATE", 0.165f, 0.028f);
+            for (int s = 0; s < Stations; s++)
+                for (int c = 0; c < Colours; c++)
+                {
+                    if (payText[s, c] != null) payText[s, c].transform.localScale *= fit;
+                    Show(payText[s, c], words[c]);
+                }
+            MelonLogger.Warning($"Wheel of Hebios {Id} can't be shown correctly: " + (serverOlder
+                ? "the server's copy of the mod is older than this game's. The server needs the same WheelOfHebios.dll as the players, and a restart."
+                : "this game's copy of the mod is older than the server's. Put the server's version of WheelOfHebios.dll in this game's Mods folder and restart."));
         }
 
         private static void Show(TextRenderer t, string text)
@@ -299,10 +328,24 @@ namespace WheelOfHebios
 
         // ---------- who stands where ----------
 
-        private const float GrabTolerance = 0.35f;
+        /// <summary>The server allows more than the games do, so a player whose position lags a little is never refused.</summary>
+        private const float GrabTolerance = 0.35f, ServerGrabTolerance = 1f;
+
+        /// <summary>Server: may this hand take coins out of this dock? Docks that aren't a wheel's are always fine.</summary>
+        public static bool ServerAllows(PickupDock dock, Interactor hand)
+        {
+            string name = dock.gameObject.name;
+            if (IsHiddenDock(name)) return false;
+            if (!name.Contains("Hebios S")) return true;
+            Wheel w = dock.GetComponentInParent<Wheel>();
+            bool allowed = true;
+            for (int s = 0; w != null && s < Stations; s++)
+                if (name.Contains($"Hebios S{s + 1} ")) w.OnlyThePlayer(s, hand, ref allowed, ServerGrabTolerance);
+            return allowed;
+        }
 
         /// <summary>A station's coins can only be taken by the player standing nearest to it.</summary>
-        private void OnlyThePlayer(int station, Interactor interactor, ref bool result)
+        private void OnlyThePlayer(int station, Interactor interactor, ref bool result, float tolerance = GrabTolerance)
         {
             if (!result) return;
             try
@@ -315,7 +358,7 @@ namespace WheelOfHebios
                 {
                     PlayerController pc = (ip as global::Player)?.PlayerController;
                     if (pc == null || pc == me || pc.Head == null) continue;
-                    if (Parts.Flat(pc.Head.position - spot) + GrabTolerance < mine) { result = false; return; }
+                    if (Parts.Flat(pc.Head.position - spot) + tolerance < mine) { result = false; return; }
                 }
             }
             catch (Exception) { }   // never block a grab because of an error

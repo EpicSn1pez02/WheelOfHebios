@@ -21,7 +21,7 @@ namespace WheelOfHebios
     /// </summary>
     public sealed class Core : MelonMod
     {
-        public const string Version = "0.1.8";
+        public const string Version = "0.1.10";
 
         private MelonPreferences_Entry<int> redBlackPays, greenPays, maxBet;
         private MelonPreferences_Entry<float> roundSeconds;
@@ -62,10 +62,10 @@ namespace WheelOfHebios
             var cat = MelonPreferences.CreateCategory("WheelOfHebios", "Wheel of Hebios");
             redBlackPays = cat.CreateEntry("RedBlackPays", 2, description: "Server: what a winning bet on red or black pays, as a multiple of the bet (1-99). " +
                 "Each has 12 of the 25 pockets (48%), so 2 pays back 96% on average.");
-            greenPays = cat.CreateEntry("GreenPays", 25, description: "Server: what a winning bet on green pays (1-99). Green has 1 of the 25 pockets (4%), so 25 pays back 100% on average.");
+            greenPays = cat.CreateEntry("GreenPays", 24, description: "Server: what a winning bet on green pays (1-99). Green has 1 of the 25 pockets (4%), so 24 pays back 96% on average, like red and black.");
             roundSeconds = cat.CreateEntry("RoundSeconds", 20f, description: "Server: seconds to bet after the first coin goes in (5-120).");
             maxBet = cat.CreateEntry("MaxBet", 100, description: "Server: most coins one slot can put into one spin (0 = no limit). Coins over it wait for the next spin. " +
-                "Stay at 4,900 or less with green paying 25: the game can only show stacks up to 123,456 coins.");
+                "Stay at 5,100 or less with green paying 24: the game can only show stacks up to 123,456 coins.");
         }
 
         public override void OnLateInitializeMelon()
@@ -337,7 +337,8 @@ namespace WheelOfHebios
                 foreach (PickupDock d in w.Bet) any |= Wheel.Count(d) > 0;
                 if (any && r.SpinAt < 0f) { r.SpinAt = now + RoundSeconds; LoggerInstance.Msg($"Wheel {r.Id}: bets are open for {RoundSeconds:0} s."); }
                 if (!any && r.SpinAt >= 0f) { r.SpinAt = -1f; LoggerInstance.Msg($"Wheel {r.Id}: every bet was taken back, so there's no spin."); }
-                if (r.SpinAt >= 0f && now >= r.SpinAt && !r.Puts.Any(p => p.Tries == 0)) Spin(w, r, now);
+                // Coins on their way in get a moment to land, but feeding in more can't hold up the wheel.
+                if (r.SpinAt >= 0f && now >= r.SpinAt && (now >= r.SpinAt + 3f || !r.Puts.Any(p => p.Tries == 0))) Spin(w, r, now);
             }
             if (now < r.NextClock) return;
             string why = ShowCode(w.Clock, r.SpinAt >= 0f ? WheelGame.EncodeClock(Mathf.CeilToInt(r.SpinAt - now)) : WheelGame.ClockIdle)

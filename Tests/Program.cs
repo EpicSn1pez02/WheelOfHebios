@@ -37,10 +37,13 @@ var big = new Bets(); big.Observe(0, 1, 0, 1, 1); big.Observe(0, 1, 123456, 1, 1
 using var rng = RandomNumberGenerator.Create(); var seen = new int[25]; const int N = 1_000_000;
 for (int i = 0; i < N; i++) seen[WheelGame.Draw(rng)]++;
 Is(seen.All(n => Math.Abs(n - N / 25.0) < 5 * Math.Sqrt(N / 25.0)), true, "fair pockets");
-double red = 2.0 * seen.Where((_, p) => WheelGame.ColourOf(p) == WheelGame.Red).Sum() / N, green = 25.0 * seen[0] / N;
-// the ledger's odds: red/black 96%, green 100%; one coin on each colour pays 2, 2 or 25
-WheelGame.Odds(new long[] { 100, 0, 0 }, 2, 25, out double mr, out _); Is(Math.Round(mr, 6), 96.0, "red odds"); WheelGame.Odds(new long[] { 0, 100, 0 }, 2, 25, out double mg, out _); Is(Math.Round(mg, 6), 100.0, "green odds");
-WheelGame.Odds(new long[] { 1, 1, 1 }, 2, 25, out double me, out double va); Is(Math.Round(me, 6), 2.92, "mixed odds"); Is(Math.Round(va, 4), Math.Round(4 * .96 + 625 * .04 - 2.92 * 2.92, 4), "mixed swing");
+double red = 2.0 * seen.Where((_, p) => WheelGame.ColourOf(p) == WheelGame.Red).Sum() / N, green = 24.0 * seen[0] / N;
+// the ledger's odds: red/black 96%, green 96%; one coin on each colour pays 2, 2 or 24
+WheelGame.Odds(new long[] { 100, 0, 0 }, 2, 24, out double mr, out _); Is(Math.Round(mr, 6), 96.0, "red odds"); WheelGame.Odds(new long[] { 0, 100, 0 }, 2, 24, out double mg, out _); Is(Math.Round(mg, 6), 96.0, "green odds");
+WheelGame.Odds(new long[] { 1, 1, 1 }, 2, 24, out double me, out double va); Is(Math.Round(me, 6), 2.88, "mixed odds"); Is(Math.Round(va, 4), Math.Round(4 * .96 + 576 * .04 - 2.88 * 2.88, 4), "mixed swing");
+// the rates code carries the version, survives the game's sync limit even at the highest version, and reads back
+int rates = WheelGame.EncodeRates(2, 24); Is(rates / 10000, WheelGame.Protocol, "version"); Is(rates / 100 % 100, 24, "green rate"); Is(rates % 100, 2, "red rate");
+Is(WheelGame.EncodeRates(99, 99) <= WheelGame.MaxSynced, true, "the biggest rates code still syncs");
 var pb = new Bets(); pb.Observe(0, 0, 0, 0, 0); pb.Observe(0, 1, 0, 0, 0); pb.Observe(0, 0, 3, 7, 7); pb.Observe(0, 1, 2, 7, 7); pb.Stake(0, 0, 3, 0); pb.Stake(0, 1, 2, 0);
-Is(string.Join(",", pb.Settle(0, 2, 25).PlayerBets[7]), "3,2,0", "bets by colour");
+Is(string.Join(",", pb.Settle(0, 2, 24).PlayerBets[7]), "3,2,0", "bets by colour");
 Console.WriteLine($"All passed. Over {N:N0} spins: red returns {red:P1}, green returns {green:P1}.");

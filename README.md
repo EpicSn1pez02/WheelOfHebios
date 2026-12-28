@@ -37,7 +37,7 @@ When several people stand near the same stand, only the one closest to it can ta
 |---|---|---|---|---|
 | **Red** | 12 of 25 | 48% | 2 × bet | 96% |
 | **Black** | 12 of 25 | 48% | 2 × bet | 96% |
-| **Green** | 1 of 25 | 4% | 25 × bet | 100% |
+| **Green** | 1 of 25 | 4% | 24 × bet | 96% |
 
 Every pocket is equally likely, so what you see on the wheel is the real chance.
 
@@ -50,6 +50,8 @@ Every pocket is equally likely, so what you see on the wheel is the real chance.
 
 The server takes the bets, draws the pocket and pays out. Each game only shows the wheel, so changing the mod on one player's PC can't change a result or a payout.
 
+If a player's version is too old for the server, the plates on every stand say **UPDATE YOUR MOD** (or **SERVER NEEDS UPDATE** the other way round), and the wheel stands still for them. The server still takes and pays bets as normal.
+
 At start, both sides log `Wheel of Hebios v… fingerprint …` in `MelonLoader/Latest.log`. If the server's fingerprint and a player's differ, they have different DLLs.
 
 ## Settings
@@ -59,9 +61,9 @@ Settings are on the server, in `UserData/MelonPreferences.cfg` under `[WheelOfHe
 | Key | Default | Meaning |
 |---|---|---|
 | `RedBlackPays` | `2` | What a winning bet on red or black pays, as a multiple of the bet (1-99). |
-| `GreenPays` | `25` | What a winning bet on green pays (1-99). At 24 it returns 96%, like red and black. |
+| `GreenPays` | `24` | What a winning bet on green pays (1-99). 24 returns 96% on average, like red and black. |
 | `RoundSeconds` | `20` | Seconds to bet after the first coin goes in (5-120). |
-| `MaxBet` | `100` | The most coins one slot can put into one spin (0 = no limit). Coins over it wait for the next spin. Stay at 4,900 or less while green pays 25: the game can only show stacks up to 123,456 coins. |
+| `MaxBet` | `100` | The most coins one slot can put into one spin (0 = no limit). Coins over it wait for the next spin. Stay at 5,100 or less while green pays 24: the game can only show stacks up to 123,456 coins. |
 
 Every stand shows the server's payouts. The server's log warns if a color pays back more than 100% on average.
 

@@ -25,12 +25,18 @@ namespace WheelOfHebios
         /// <summary>What the clock dock holds when no bets are open.</summary>
         public const int ClockIdle = 1000;
 
+        /// <summary>
+        /// Raise this by one (up to 11) when a change means older copies of the mod would show the wheel wrongly: new timing,
+        /// codes or pockets. It travels with the payout rates, and a game that differs from its server says so on the stands.
+        /// </summary>
+        public const int Protocol = 1;
+
         /// <summary>The next result code: a running number (so two equal results in a row still differ) x 100 + the pocket, or 99 = it starts turning.</summary>
         public static int NextSignal(int previous, int kind) => (Math.Max(previous, 0) / 100 % 1000 + 1) * 100 + kind;
 
-        /// <summary>The clock dock: 1-999 = that many seconds, less one, left to bet; ClockIdle = no bets open. The rates dock: 10,000 and up.</summary>
+        /// <summary>The clock dock: 1-999 = that many seconds, less one, left to bet; ClockIdle = no bets open. The rates dock: Protocol x 10,000 + the rates.</summary>
         public static int EncodeClock(int secondsLeft) => Math.Min(Math.Max(secondsLeft, 0), 998) + 1;
-        public static int EncodeRates(int redBlack, int green) => 10000 + Rate(green) * 100 + Rate(redBlack);
+        public static int EncodeRates(int redBlack, int green) => Protocol * 10000 + Rate(green) * 100 + Rate(redBlack);
         public static int Rate(int setting) => Math.Min(Math.Max(setting, 1), 99);
 
         /// <summary>Coins a spin should pay back on average for these bets (one number per colour), and how far luck can swing it.</summary>
